@@ -1,0 +1,5 @@
+<resources>
+<string name="app_name">随风遥控</string>
+<string name="temperature">%1$d °C</string>
+<string name="protocol">%1$s ⇄</string>
+</resources>

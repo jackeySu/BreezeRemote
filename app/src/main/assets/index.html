@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>随风遥控</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #eaf3f1;
+      color: #153b43;
+      font:
+        16px/1.6 system-ui,
+        sans-serif;
+      margin: 0;
+    }
+    main {
+      max-width: 460px;
+      margin: auto;
+      padding: 6vh 18px;
+    }
+    h1 {
+      font-size: 25px;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+    article,
+    form {
+      background: white;
+      padding: 22px;
+      border-radius: 24px;
+      margin: 20px 0;
+    }
+    button,
+    select,
+    input {
+      border: none;
+      border-radius: 14px;
+      font: inherit;
+      font-weight: 600;
+      padding: 14px;
+      background: #eaf3f1;
+      color: #13584f;
+      width: 100%;
+      cursor: pointer;
+    }
+    input {
+      font-size: 24px;
+      letter-spacing: 6px;
+      text-align: center;
+      margin: 16px 0;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    .primary {
+      background: #08695f;
+      color: white;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0;
+    }
+    strong {
+      font-size: 54px;
+      letter-spacing: -3px;
+      white-space: nowrap;
+      min-width: 52%;
+      text-align: center;
+    }
+    small,
+    #last {
+      color: #476465;
+      font-size: 14px;
+    }
+    #flag {
+      color: #ae450c;
+      font-weight: bold;
+    }
+    #msg {
+      min-height: 26px;
+    }
+    .row[hidden],
+    [hidden] {
+      display: none !important;
+    }
+    select {
+      min-width: 0;
+      padding: 12px;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .keys button {
+      padding: 12px 4px;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 20px 0 4px;
+      border-top: 1px solid #dbe9e6;
+      padding-top: 14px;
+    }
+    #msg {
+      position: sticky;
+      bottom: 8px;
+      background: #153b43;
+      color: white;
+      padding: 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    #msg:empty {
+      display: none;
+    }
+    #forget {
+      font-size: 14px;
+      text-decoration: underline;
+    }
+    details {
+      background: white;
+      border-radius: 18px;
+      margin: 14px 0;
+      padding: 12px 18px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+      color: #08695f;
+      padding: 4px 0;
+    }
+    #snapshot {
+      font-size: 13px;
+      color: #476465;
+    }
+    #report {
+      font-size: 14px;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    #report h2 {
+      margin: 10px 0 4px;
+      font-size: 15px;
+    }
+    details.stale #snapshot {
+      color: #ae450c;
+      font-weight: bold;
+    }
+  </style>
+  <main>
+    <h1>随风遥控</h1>
+    <div id="net">正在连接手机…</div>
+    <details id="diagnostics" hidden>
+      <summary>运行状态诊断</summary>
+      <div id="snapshot"></div>
+      <div id="report"></div>
+      <small
+        >手机发布域名不保证局域网能解析。测试静置前关闭所有遥控网页，避免状态轮询。自动恢复只计系统重建和开机恢复。</small
+      >
+    </details>
+    <form id="pair" hidden>
+      输入手机上显示的配对码
+      <input
+        id="pin"
+        aria-label="配对码"
+        inputmode="numeric"
+        required
+        pattern="[0-9]{6}"
+        maxlength="6"
+        autocomplete="off"
+      />
+      <button class="primary">配对此浏览器</button>
+    </form>
+    <article id="panel" hidden>
+      <div id="flag"></div>
+      <small id="meta"></small>
+      <div class="row">
+        <select id="mode" aria-label="模式">
+          <option value="cool">制冷</option>
+          <option value="heat">制热</option>
+          <option value="dry">除湿</option>
+          <option value="fan">送风</option>
+          <option value="auto">自动</option>
+        </select>
+        <select id="fan" aria-label="风速">
+          <option value="auto">自动风</option>
+          <option value="low">低风</option>
+          <option value="medium">中风</option>
+          <option value="high">高风</option>
+        </select>
+      </div>
+      <div class="row" id="temperature">
+        <button id="minus" aria-label="降温">−</button
+        ><strong id="temp"></strong
+        ><button id="plus" aria-label="升温">+</button>
+      </div>
+      <button class="primary" id="on">开机并应用</button>
+      <div class="row"><button id="off">关机</button></div>
+      <div id="last"></div>
+      <section id="extras" hidden>
+        <h2>独立按键 · 点击即发</h2>
+        <small
+          >待实测。ECO
+          适用关机或制冷，防直吹适用制冷、除湿或送风。左右风需手动调节导风连杆。</small
+        >
+        <div class="keys" id="keys"></div>
+        <h2>空调定时 · 实验功能</h2>
+        <small
+          >定时关机沿用上次已发送的模式、温度和风档。防直吹等可能重置。定时开机为固定样本。取消请长按原遥控器定时键
+          2 秒。</small
+        >
+        <div class="row">
+          <select id="kind" aria-label="定时操作">
+            <option value="off">定时关机</option>
+            <option value="on">定时开机</option>
+          </select>
+          <select id="duration" aria-label="定时时长"></select>
+        </div>
+        <button id="timer">发送定时指令</button>
+        <small id="special"></small>
+      </section>
+    </article>
+    <div id="msg" role="status"></div>
+    <small
+      >仅显示手机最后发送的目标。空调没有回传，实体遥控器的操作不会同步。</small
+    >
+    <button id="forget" hidden>清除此浏览器配对信息</button>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      say = (t) => (el("msg").textContent = t);
+    let token = localStorage.dt || "",
+      current = null,
+      busy = false,
+      t = 26,
+      dirty = false;
+    const mode = el("mode"),
+      fan = el("fan");
+    mode.onchange = fan.onchange = () => {
+      dirty = true;
+      render();
+    };
+    for (const [key, label] of Object.entries({
+      vertical: "上下风",
+      indirect: "防直吹",
+      eco: "ECO",
+    })) {
+      for (const on of [true, false]) {
+        const button = document.createElement("button");
+        button.textContent = label + (on ? " 开" : " 关");
+        button.onclick = () => send({ action: "feature", key, on });
+        el("keys").append(button);
+      }
+    }
+    el("kind").onchange = () => {
+      const list = el("duration");
+      list.replaceChildren();
+      for (
+        let n = 30;
+        n <= (el("kind").value === "on" ? 60 : 1440);
+        n += n >= 600 ? 60 : 30
+      )
+        list.add(new Option(n < 60 ? "30 分钟" : n / 60 + " 小时", n));
+    };
+    el("kind").onchange();
+    el("timer").onclick = () => {
+      if (el("kind").value === "off" && (dirty || !current?.canTimeOff)) {
+        say("请先用 COOLIX 开机并应用目标设置");
+        return;
+      }
+      send({
+        action: "timer",
+        minutes: Number(el("duration").value),
+        tempC: t,
+        on: el("kind").value === "on",
+      });
+    };
+    function render() {
+      const fixed = ["auto", "dry"].includes(mode.value);
+      if (fixed) fan.value = "auto";
+      fan.disabled = fixed || busy;
+      mode.disabled = busy;
+      el("temperature").hidden = mode.value === "fan";
+      if (current) el("extras").hidden = current.protocol !== "COOLIX";
+      for (const b of document.querySelectorAll("#extras button"))
+        b.disabled = busy || !current?.enabled;
+
+      el("pair").hidden = !!token;
+      el("panel").hidden = el("forget").hidden = !token;
+      el("temp").textContent = t + "°C";
+      el("plus").disabled = t >= 30 || busy;
+      el("minus").disabled = t <= 17 || busy;
+      el("on").disabled = el("off").disabled =
+        busy || !current || !current.enabled;
+    }
+    async function api(path, body) {
+      const controller = new AbortController(),
+        timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        const r = await fetch("/api/" + path, {
+          method: body ? "POST" : "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!r.ok) throw r.status;
+        return await r.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    let latest = null;
+    function showDiagnostics(data, stale = false) {
+      latest = data;
+      el("diagnostics").hidden = !data || !token;
+      el("diagnostics").classList.toggle("stale", stale);
+      if (!data) {
+        el("report").replaceChildren();
+        el("snapshot").textContent = "";
+        return;
+      }
+      el("snapshot").textContent =
+        (stale ? "已离线 · 历史快照 " : "手机采样 ") + data.time;
+      for (const [field, title] of Object.entries({
+        service: "服务与网络",
+        power: "电源与休眠",
+        requests: "网页访问",
+        exit: "上次进程退出",
+        history: "服务记录",
+      })) {
+        let row = el("diag-" + field);
+        if (!row) {
+          const heading = document.createElement("h2");
+          heading.textContent = title;
+          row = document.createElement("div");
+          row.id = "diag-" + field;
+          el("report").append(heading, row);
+        }
+        row.textContent = data[field] || "暂无";
+      }
+    }
+    function offline() {
+      showDiagnostics(latest, true);
+      current = null;
+      el("net").textContent = "手机不可达 · 状态未知";
+      el("last").textContent =
+        el("flag").textContent =
+        el("meta").textContent =
+          "";
+    }
+    async function refresh() {
+      if (!token || busy) return;
+      busy = true;
+      try {
+        const { state: s, name, diagnostics } = await api("state");
+        showDiagnostics(diagnostics);
+        if (current && current.revision !== s.revision && dirty) {
+          dirty = false;
+          say("另一端已更新，请核对后再发送");
+        }
+        current = s;
+        el("net").textContent = "手机在线 · " + name;
+        el("flag").textContent = s.sim
+          ? "模拟模式 · 不发射红外"
+          : s.enabled
+            ? "真实红外"
+            : "真实红外已锁定 · 请在手机验证";
+        el("meta").textContent = s.protocol + " · 调整后点开机并应用";
+        el("special").textContent = s.feature
+          ? "上次独立指令 · " +
+            s.feature.label +
+            " · " +
+            new Date(s.feature.time).toLocaleString()
+          : "";
+        const l = s.last;
+        if (!dirty) {
+          t = l?.tempC ?? 26;
+          mode.value = l?.mode || "cool";
+          fan.value = l?.fan || "auto";
+        }
+        el("last").textContent = l
+          ? "上次" +
+            (s.sim ? "模拟" : "发送") +
+            " · " +
+            l.protocol +
+            " · " +
+            (l.label || (l.power ? l.tempC + "℃" : "关机")) +
+            " · " +
+            new Date(l.time).toLocaleString()
+          : "暂无发送记录";
+      } catch (e) {
+        offline();
+        if (e === 401) {
+          localStorage.removeItem("dt");
+          token = "";
+          showDiagnostics(null);
+          say("授权失效，请重新配对");
+        }
+      } finally {
+        busy = false;
+        render();
+      }
+    }
+    el("pair").onsubmit = async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      try {
+        const r = await api("pair", { code: el("pin").value });
+        localStorage.dt = token = r.token;
+        say("");
+        el("pin").value = "";
+      } catch (e) {
+        say(
+          e === 429
+            ? "请稍等或重新生成配对码"
+            : e === 403
+              ? "配对码错误"
+              : "配对失败，请检查网络和浏览器存储",
+        );
+      } finally {
+        busy = false;
+        render();
+        refresh();
+      }
+    };
+    async function send(payload) {
+      if (busy) {
+        say("正在同步，请稍后再点");
+        return;
+      }
+      if (!current || !current.enabled) return;
+      busy = true;
+      render();
+      say("正在发送…");
+      try {
+        await api("send", {
+          requestId: Array.from(
+            crypto.getRandomValues(new Uint32Array(4)),
+          ).join("-"),
+          baseRevision: current.revision,
+          ...payload,
+        });
+        say(current.sim ? "模拟完成，无红外发射" : "红外调用完成，请观察空调");
+      } catch (e) {
+        say(
+          {
+            409: "状态已变，请刷新核对",
+            422: "参数不受支持",
+            503: "红外调用失败，请查看手机",
+            403: "手机已锁定",
+          }[e] || "结果未知，请现场核对，未自动重发",
+        );
+      } finally {
+        if (!payload.action) dirty = false;
+        busy = false;
+        current = null;
+        render();
+        refresh();
+      }
+    }
+    el("plus").onclick = () => {
+      t++;
+      dirty = true;
+      render();
+    };
+    el("minus").onclick = () => {
+      t--;
+      dirty = true;
+      render();
+    };
+    const apply = (power) =>
+      send({ power, mode: mode.value, tempC: t, fan: fan.value });
+    el("on").onclick = () => apply(true);
+    el("off").onclick = () => apply(false);
+    el("forget").onclick = () => {
+      localStorage.removeItem("dt");
+      location.reload();
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refresh();
+    });
+    setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 3000);
+    if (!token) el("net").textContent = "等待配对";
+    render();
+    refresh();
+  </script>
+</html>
